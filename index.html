@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<title>Malla Curricular Farmacia</title>
+<style>
+ body {
+   font-family: 'Segoe UI', sans-serif;
+   background: #fdeff4;
+   margin: 0;
+   padding: 20px;
+   color: #4a3a3a;
+ }
+ h1 {
+   text-align: center;
+   color: #b5677a;
+ }
+ .grid {
+   display: flex;
+   gap: 20px;
+   overflow-x: auto;
+ }
+ .year-column {
+   background: #f9dce4;
+   padding: 15px;
+   border-radius: 12px;
+   min-width: 260px;
+   box-shadow: 0 0 8px rgba(0,0,0,0.1);
+ }
+ .year-column h2 {
+   color: #a5536b;
+   margin-top: 0;
+ }
+ .course {
+   background: #ffeaf1;
+   padding: 10px;
+   margin: 8px 0;
+   border-radius: 8px;
+   cursor: pointer;
+   border: 2px solid transparent;
+   position: relative;
+ }
+ .course.locked {
+   opacity: 0.5;
+   cursor: not-allowed;
+ }
+ .course.approved {
+   background: #e4ffd9;
+   border-color: #6ac06a;
+ }
+ .tooltip {
+   visibility: hidden;
+   background: #333;
+   color: #fff;
+   padding: 6px;
+   border-radius: 6px;
+   position: absolute;
+   top: 50%;
+   left: 105%;
+   transform: translateY(-50%);
+   white-space: nowrap;
+   font-size: 12px;
+ }
+ .course.locked:hover .tooltip {
+   visibility: visible;
+ }
+</style>
+</head>
+<body>
+<h1>Malla Curricular Interactiva – Farmacia (UNLP)</h1>
+<div class="grid" id="grid"></div>
+
+<script>
+// ----- DATA STRUCTURE -----
+const data = {
+ "1er Año": {
+   "1er cuatrimestre": [
+     {name:"Álgebra, Cálculo Numérico y Geometría Analítica", req:[]},
+     {name:"Análisis Matemático I", req:[]},
+     {name:"Introducción a la Química", req:[]}
+   ],
+   "2do cuatrimestre": [
+     {name:"Física I", req:["Álgebra, Cálculo Numérico y Geometría Analítica","Análisis Matemático I"]},
+     {name:"Análisis Matemático II", req:["Álgebra, Cálculo Numérico y Geometría Analítica","Análisis Matemático I"]},
+     {name:"Química General", req:["Álgebra, Cálculo Numérico y Geometría Analítica","Análisis Matemático I","Introducción a la Química"]},
+     {name:"Ámbitos de Ejercicio Farmacéutico I", req:[]}
+   ]
+ },
+
+ "2do Año": {
+   "3er cuatrimestre": [
+     {name:"Física II", req:["Física I","Análisis Matemático II"]},
+     {name:"Biología", req:["Introducción a la Química"]},
+     {name:"Química Inorgánica", req:["Química General"]},
+     {name:"Análisis de Datos", req:["Análisis Matemático II","Química General"]}
+   ],
+   "4to cuatrimestre": [
+     {name:"Fisicoquímica", req:["Física II","Química Inorgánica","Análisis de Datos"]},
+     {name:"Química Orgánica I", req:["Química Inorgánica"]},
+     {name:"Química Analítica", req:["Química Inorgánica","Análisis de Datos"]},
+     {name:"Ámbitos de Ejercicio Farmacéutico II", req:["Ámbitos de Ejercicio Farmacéutico I"]},
+     {name:"Inglés Científico Técnico", req:["Física II","Biología","Química Inorgánica","Análisis de Datos"]}
+   ]
+ },
+
+ "3er Año": {
+   "5to cuatrimestre": [
+     {name:"Química Orgánica II", req:["Química Orgánica I"]},
+     {name:"Química Analítica Instrumental", req:["Química Analítica"]},
+     {name:"Anatomía e Histología", req:["Biología"]},
+     {name:"Farmacobotánica", req:["Biología","Química Orgánica I"]}
+   ],
+   "6to cuatrimestre": [
+     {name:"Farmacognosia", req:["Química Orgánica II","Química Analítica Instrumental","Farmacobotánica"]},
+     {name:"Química Biológica", req:["Biología","Química Orgánica II"]},
+     {name:"Fisiología", req:["Anatomía e Histología"]},
+     {name:"Diseño de Experimentos", req:["Química Analítica"]},
+     {name:"Ámbitos de Ejercicio Farmacéutico III", req:["Ámbitos de Ejercicio Farmacéutico II"]}
+   ]
+ },
+
+ "4to Año": {
+   "7mo cuatrimestre": [
+     {name:"Fisiopatología", req:["Química Biológica","Fisiología"]},
+     {name:"Microbiología General", req:["Química Biológica"]},
+     {name:"Biofarmacia y Farmacocinética", req:["Diseño de Experimentos","Fisiología","Ámbitos de Ejercicio Farmacéutico III"]}
+   ],
+   "8vo cuatrimestre": [
+     {name:"Farmacología I", req:["Fisiopatología","Biofarmacia y Farmacocinética"]},
+     {name:"Nutrición y Bromatología", req:["Química Biológica","Fisiología"]},
+     {name:"Tecnología Farmacéutica I", req:["Fisicoquímica","Biofarmacia y Farmacocinética"]},
+     {name:"Inmunología General y Aplicada", req:["Microbiología General","Fisiología"]}
+   ]
+ },
+
+ "5to Año": {
+   "9no cuatrimestre": [
+     {name:"Farmacología II", req:["Microbiología General","Farmacología I"]},
+     {name:"Higiene y Salud Pública", req:["Fisiopatología","Microbiología General"]}
+   ],
+   "10mo cuatrimestre": [
+     {name:"Química Medicinal", req:["Fisicoquímica","Farmacognosia","Farmacología I"]},
+     {name:"Biotecnología Farmacéutica", req:["Microbiología General","Tecnología Farmacéutica I"]},
+     {name:"Tecnología Farmacéutica II", req:["Tecnología Farmacéutica I"]},
+     {name:"Control de Calidad de Medicamentos", req:["Tecnología Farmacéutica I","Diseño de Experimentos","Química Orgánica II","Química Analítica Instrumental"]},
+     {name:"Farmacia Clínica y Asistencial", req:["Biofarmacia y Farmacocinética","Farmacología II"]}
+   ]
+ },
+
+ "6to Año": {
+   "11vo cuatrimestre": [
+     {name:"Toxicología Farmacéutica", req:["Farmacología I","Farmacología II"]},
+     {name:"Economía y Legislación Farmacéutica", req:["Farmacología I","Tecnología Farmacéutica I"]},
+     {name:"Práctica Farmacéutica", req:["Higiene y Salud Pública","Tecnología Farmacéutica II","Control de Calidad de Medicamentos","Farmacia Clínica y Asistencial"]},
+     {name:"Materias Optativas", req:[]}
+   ]
+ }
+};
+
+// ----- LOCAL STORAGE -----
+let approved = JSON.parse(localStorage.getItem("aprobadasFarmacia") || "{}");
+
+function saveProgress() {
+ localStorage.setItem("aprobadasFarmacia", JSON.stringify(approved));
+}
+
+// ----- RENDER -----
+const grid = document.getElementById("grid");
+
+function isUnlocked(course) {
+ return course.req.every(r => approved[r]);
+}
+
+function render() {
+ grid.innerHTML = "";
+
+ for (const year in data) {
+   const col = document.createElement("div");
+   col.className = "year-column";
+   col.innerHTML = `<h2>${year}</h2>`;
+
+   for (const cuatri in data[year]) {
+     const title = document.createElement("h3");
+     title.textContent = cuatri;
+     col.appendChild(title);
+
+     data[year][cuatri].forEach(course => {
+       const div = document.createElement("div");
+       div.className = "course";
+
+       if (!isUnlocked(course)) div.classList.add("locked");
+       if (approved[course.name]) div.classList.add("approved");
+
+       div.innerHTML = `
+         ${course.name}
+         <span class="tooltip">Faltan: ${course.req.join(", ")}</span>
+       `;
+
+       div.onclick = () => {
+         if (!isUnlocked(course)) return;
+         approved[course.name] = !approved[course.name];
+         saveProgress();
+         render();
+       };
+
+       col.appendChild(div);
+     });
+   }
+
+   grid.appendChild(col);
+ }
+}
+
+render();
+</script>
+</body>
+</html>
+⁷
